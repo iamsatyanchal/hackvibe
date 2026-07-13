@@ -1,0 +1,36 @@
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" 
+     xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+     viewBox="0 0 500 500" style="width: 151px;" xml:space="preserve">
+  <style type="text/css">
+    .st0{fill:#D1D3D4;stroke:#231F20;stroke-width:2;}
+    .st1{fill:#231F20;stroke:#231F20;stroke-width:2;}
+    .st2{fill:#FFFFFF;stroke:#231F20;stroke-width:2;}
+    .st3{fill:#8d8d8d;stroke:#231F20;stroke-width:2;}
+  </style>
+
+  <!-- Outer cube -->
+  <g>
+    <polygon class="st0" points="110.4,331.4 110.4,169.1 248.2,86.5 248.2,252.3"/>
+    <polygon class="st2" points="248.2,252.3 389.6,331.4 389.6,167.6 248.2,86.5"/>
+    <polygon class="st2" points="110.4,331.4 248.2,413.5 389.6,331.4 248.2,252.3"/>
+    <polygon class="st1" points="250,331.4 155.3,358.1 110.4,331.4 179.3,291.9"/>
+  </g>
+
+  <!-- Animated inner cubes with stroke borders -->
+  <g>
+    <!-- Right inner cube -->
+    <polygon class="st3" points="250,331.4 250,249 318.9,208.9 318.9,291.9">
+      <animate attributeName="fill" values="#8d8d8d;#ffffff;#8d8d8d" dur="3s" repeatCount="indefinite"/>
+    </polygon>
+
+    <!-- Left inner cube -->
+    <polygon class="st3" points="250,331.4 179.3,291.9 179.3,208.9 250,249">
+      <animate attributeName="fill" values="#8d8d8d;#8d8d8d;#ffffff" dur="3s" repeatCount="indefinite" begin="1s"/>
+    </polygon>
+
+    <!-- Top inner cube -->
+    <polygon class="st3" points="179.3,208.9 248.2,168.6 318.9,208.9 250,249">
+      <animate attributeName="fill" values="#8d8d8d;#8d8d8d;#8d8d8d;#ffffff" dur="3s" repeatCount="indefinite" begin="2s"/>
+    </polygon>
+  </g>
+</svg>
