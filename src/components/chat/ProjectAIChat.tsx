@@ -38,23 +38,59 @@ interface ProjectAIChatProps {
   projectData?: ProjectData;
 }
 
+// const CodeBlock = ({ inline, className, children, ...props }: any) => {
+//   // If it's inline code, don't handle it - let markdown handle it naturally
+//    if (inline) {
+//         // Inline code => normal <code> chhod do
+//         return (
+//           <code className={className} {...props}>
+//             {children}
+//           </code>
+//         );
+//       }
+
+//   const [copied, setCopied] = useState(false);
+//   const [isDark, setIsDark] = useState(false);
+
 const CodeBlock = ({ inline, className, children, ...props }: any) => {
-  // If it's inline code, don't handle it - let markdown handle it naturally
-   if (inline) {
-        // Inline code => normal <code> chhod do
-        return (
-          <code className={className} {...props}>
-            {children}
-          </code>
-        );
-      }
 
   const [copied, setCopied] = useState(false);
   const [isDark, setIsDark] = useState(false);
 
-  const match = /language-(\w+)/.exec(className || "");
-  const language = match ? match[1] : "text";
-  const code = String(children).replace(/\n$/, "");
+  const match = /language-(\w+)/.exec(className ?? "");
+  const language = match?.[1] ?? "text";
+  const code = String(children ?? "").replace(/\n$/, "");
+
+  useEffect(() => {
+    const html = document.documentElement;
+
+    const updateTheme = () => {
+      setIsDark(html.classList.contains("dark"));
+    };
+
+    updateTheme();
+
+    const observer = new MutationObserver(updateTheme);
+
+    observer.observe(html, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  if (inline) {
+    return (
+      <code className={className} {...props}>
+        {children}
+      </code>
+    );
+  }
+
+  // const match = /language-(\w+)/.exec(className || "");
+  // const language = match ? match[1] : "text";
+  // const code = String(children).replace(/\n$/, "");
 
   const copyToClipboard = async () => {
     try {
@@ -74,21 +110,21 @@ const CodeBlock = ({ inline, className, children, ...props }: any) => {
   }
 
   // Detect theme from <html class="dark"> or <html class="light">
-  useEffect(() => {
-    const html = document.documentElement;
+  // useEffect(() => {
+  //   const html = document.documentElement;
 
-    const checkTheme = () => {
-      setIsDark(html.classList.contains("dark"));
-    };
+  //   const checkTheme = () => {
+  //     setIsDark(html.classList.contains("dark"));
+  //   };
 
-    checkTheme(); // initial check
+  //   checkTheme(); // initial check
 
-    // In case you toggle theme dynamically
-    const observer = new MutationObserver(checkTheme);
-    observer.observe(html, { attributes: true, attributeFilter: ["class"] });
+  //   // In case you toggle theme dynamically
+  //   const observer = new MutationObserver(checkTheme);
+  //   observer.observe(html, { attributes: true, attributeFilter: ["class"] });
 
-    return () => observer.disconnect();
-  }, []);
+  //   return () => observer.disconnect();
+  // }, []);
 
   // Custom themes
   const lightTheme = {
@@ -118,7 +154,7 @@ const CodeBlock = ({ inline, className, children, ...props }: any) => {
       color: "#f0f6fc",
     },
   };
-
+try{
   return (
     <div className="relative group my-4">
       {/* Header bar */}
@@ -161,6 +197,16 @@ const CodeBlock = ({ inline, className, children, ...props }: any) => {
       </SyntaxHighlighter>
     </div>
   );
+}catch(err){
+
+    console.error(err);
+
+    return (
+        <pre className="rounded-md p-4 overflow-auto border bg-muted">
+            <code>{code}</code>
+        </pre>
+    );
+}
 };
 
 // Quick Actions Component
@@ -243,17 +289,31 @@ const MessageComponent = React.memo(({ message }: { message: Message }) => (
             </div>
           ) : (
             <div className="text-[0.9rem] markdown-body prose prose-gray dark:prose-invert max-w-none">
-              <ReactMarkdown 
+              {message.isStreaming ? (
+
+<pre className="whitespace-pre-wrap text-sm font-mono">
+    {message.content}
+</pre>
+
+) : (
+
+<ReactMarkdown
+             
                 remarkPlugins={[remarkGfm]} 
-                rehypePlugins={[rehypeRaw]} 
+                // rehypePlugins={[rehypeRaw]} 
                 skipHtml={false}
-                components={{
-                  code: CodeBlock,
-                }}
+               components={{
+    code(props) {
+        return <CodeBlock {...props} />;
+    },
+}}
               >
                 {message.content}
               </ReactMarkdown>
-              {message.isStreaming && <span className="animate-pulse ml-1">|</span>}
+
+)}
+
+{message.isStreaming &&  <span className="animate-pulse ml-1">|</span>}
             </div>
           )}
         </CardContent>
@@ -271,6 +331,8 @@ const ProjectAIChat = ({ projectData }: ProjectAIChatProps) => {
   const [showQuickActions, setShowQuickActions] = useState(true);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+                            const streamBuffer = useRef("");
+const rafPending = useRef(false);
 
   // Performance: Only render visible messages (virtual scrolling for very long chats)
   const visibleMessages = useMemo(() => {
@@ -348,12 +410,12 @@ Always keep your responses focused on this project unless the user specifically 
             content: msg.content,
           })),
         ],
-        model: 'qwen/qwen3-32b',//'openai/gpt-oss-120b',
-        temperature: 1,
+        model: 'meta-llama/llama-4-scout-17b-16e-instruct',//'openai/gpt-oss-120b',
+        temperature: 0.6,
         max_completion_tokens: 8192,
         top_p: 1,
         stream: true,
-        reasoning_effort: "none",
+        // reasoning_effort: "none",
         stop: null,
       }),
     });
@@ -392,6 +454,24 @@ Always keep your responses focused on this project unless the user specifically 
           if (line.startsWith('data: ')) {
             const data = line.slice(6);
             
+if (streamBuffer.current.length) {
+
+    const remaining = streamBuffer.current;
+
+    streamBuffer.current = "";
+
+    setMessages(prev =>
+        prev.map(msg =>
+            msg.id === aiMessageId
+                ? {
+                      ...msg,
+                      content: msg.content + remaining,
+                  }
+                : msg
+        )
+    );
+}
+            
             if (data === '[DONE]') {
               // Mark streaming as complete
               setMessages(prev => prev.map(msg => 
@@ -406,13 +486,45 @@ Always keep your responses focused on this project unless the user specifically 
               const parsed = JSON.parse(data);
               const delta = parsed.choices?.[0]?.delta?.content;
               
+              // if (delta) {
+              //   setMessages(prev => prev.map(msg => 
+              //     msg.id === aiMessageId 
+              //       ? { ...msg, content: msg.content + delta }
+              //       : msg
+              //   ));
+              // }
               if (delta) {
-                setMessages(prev => prev.map(msg => 
-                  msg.id === aiMessageId 
-                    ? { ...msg, content: msg.content + delta }
-                    : msg
-                ));
-              }
+
+    streamBuffer.current += delta;
+
+    if (!rafPending.current) {
+
+        rafPending.current = true;
+
+        requestAnimationFrame(() => {
+
+            const text = streamBuffer.current;
+
+            streamBuffer.current = "";
+
+            setMessages(prev =>
+                prev.map(msg =>
+                    msg.id === aiMessageId
+                        ? {
+                              ...msg,
+                              content: msg.content + text,
+                          }
+                        : msg
+                )
+            );
+
+            rafPending.current = false;
+
+        });
+
+    }
+
+}
             } catch (e) {
               // Ignore parsing errors for malformed JSON
               console.warn('Failed to parse streaming data:', e);
