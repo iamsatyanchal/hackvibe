@@ -294,11 +294,11 @@ export default function RealtimeTranscriber({ projectData, isVisible }: AIInterv
         },
         body: JSON.stringify({
           messages: [{ role: 'system', content: getSystemInstruction(projectData) }, ...nextHistory],
-          model: 'qwen/qwen3-32b',
+          model: 'meta-llama/llama-4-scout-17b-16e-instruct',
           temperature: 0.7,
           max_completion_tokens: 8192,
           stream: true,
-          reasoning_effort: 'none',
+          // reasoning_effort: 'none',
         }),
         signal: controller.signal,
       });
